@@ -2,13 +2,13 @@
 
 > **The single source of truth for "where are we".** Last updated: 2026-07-03.
 > If this file disagrees with PUBLISHING.md (a historical planning record),
-> this file wins. Last updated: 2026-07-04 (runbook steps 1–4 done; v0.2.0 live on PyPI).
+> this file wins. Last updated: 2026-07-04 (runbook steps 1–5 done; v0.2.0 live on PyPI).
 
 ## TL;DR
 
 The project is **feature-complete for a v0.2.0 public release and blocked on
 nothing technical**. All engineering of Roadmap Phases 1–4 is built, tested
-(239 tests), and committed (`bfee5ce` + `b0da12e`). What remains is
+(240 tests, see Test suite below), and committed (`bfee5ce` + `b0da12e`). What remains is
 **publishing work that only the maintainer can do** (accounts, network), in
 the order below.
 
@@ -24,8 +24,8 @@ the order below.
 | Adapters / importers | **8 / 9** | claude, openai, cursor, copilot, langgraph, m365copilot, assistants, crewai / + copilotstudio, letta, generic |
 | Round-trips | guaranteed | 4 pairs reach byte-identical fixed point (3 real bugs found+fixed by these tests) |
 | CLI | done | validate · adapt · import · list · **sync --check** · **init --yes** |
-| Test suite | **239 green** | goldens ×16, conformance driver, fixed-point, fuzz (60 non-agent files), MCP round-trip |
-| Corpus validation | 505 files, 0 failures | [scorecard.md](scorecard.md), regenerable via `tools/scorecard.py` |
+| Test suite | **240 green** (measured 2026-11-05, `python -m pytest -q`, local `downloads/` corpus present); **159 passed + 2 skipped** on a clean clone without it | goldens ×16, conformance driver, fixed-point, fuzz (60 non-agent files), MCP round-trip |
+| Corpus validation | 776 files, 0 failures | [scorecard.md](scorecard.md), regenerable via `tools/scorecard.py` |
 | CI + release automation | written, never run remotely | `.github/workflows/validate.yml` (3 OS × 3 Py, wheel-first), `release.yml` (Trusted Publishing on tag) |
 | Community files | done | CODE_OF_CONDUCT, SECURITY, issue templates |
 | DX tooling | done | GitHub Action, pre-commit hooks, VS Code extension v0 ([integrations/](../integrations/)), mkdocs site (`--strict` green), 5 migration guides, gallery (24 agents) |
@@ -47,8 +47,9 @@ Steps 1–5 are one sitting (~1.5 h). **Follow RUNBOOK.md (maintainer-private) s
    agentdef/agentdef · release.yml · env `pypi`, tag-restricted to `v*`).
 4. ~~Release v0.2.0~~ — **DONE 2026-07-04**: published by CI via Trusted
    Publishing; `pip install agentdef` → 0.2.0 verified end-to-end.
-5. **Register `agentdef` on npm** — still pending from the name
-   registration (registration-guide, private, step 3). ~10 min.
+5. ~~npm registration~~ — **closed by decision 2026-07-04**: bare name
+   blocked by npm's similarity rule (`agent-def` exists), org name taken;
+   nothing in the roadmap ships via npm. See NAMING.md addendum.
 6. **Harvest corpora → 2,000+ agents** — from any machine with network:
    `python tools/corpus/harvest.py`, then `python tools/scorecard.py`;
    commit the regenerated scorecard. ~1 h, mostly waiting.

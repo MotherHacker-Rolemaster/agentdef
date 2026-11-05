@@ -24,7 +24,7 @@ This roadmap is ordered by dependency, not by calendar. Each phase has an explic
 **Not done:**
 
 - ~~Rename~~ **done 2026-07-03** (P1.1: dirs/classes/CLI/marker renamed; 63 tests green; round-trip re-verified; 30-file corpus batch 30/30 valid)
-- ~~Registration~~ **done for PyPI + GitHub (2026-07-03):** `agentdef` 0.0.1 placeholder live on PyPI (verified via `pip download`), GitHub org + private repo created. npm still pending ([docs/registration-guide.md](docs/registration-guide.md) step 3)
+- ~~Registration~~ **done for PyPI + GitHub (2026-07-03):** `agentdef` 0.0.1 placeholder live on PyPI (verified via `pip download`), GitHub org + private repo created. npm: **closed by decision 2026-07-04** — bare name blocked by npm's similarity rule (`agent-def` exists), org name taken; nothing in the roadmap ships via npm (see [docs/NAMING.md](docs/NAMING.md) addendum)
 - Not a real PyPI package (CLI resolves sibling dirs at runtime; wheel would be broken)
 - No GitHub remote, no CI run in anger, no community files, no releases
 
@@ -34,7 +34,7 @@ This roadmap is ordered by dependency, not by calendar. Each phase has an explic
 
 *Nothing else matters until a stranger can `pip install` the tool and it works.*
 
-1. **Execute the rename to AgentDef** and register `agentdef` on PyPI, npm, and GitHub the same day. The name is decided; squatting risk grows with every day between decision and registration.
+1. **Execute the rename to AgentDef** and register `agentdef` on PyPI and GitHub the same day. The name is decided; squatting risk grows with every day between decision and registration. (npm turned out to be unavailable in any meaningful form and was consciously skipped — NAMING.md addendum.)
 2. **Packaging refactor.** Move `adapters/`, `importers/`, `validation/` into a real installable package with proper imports; wheel must be self-contained.
 3. **Public GitHub repo** with CI (validate + pytest + CLI smoke test on 3 OSes / 3 Python versions), branch protection, community files (CODE_OF_CONDUCT, SECURITY, issue templates).
 4. **First tagged release** on GitHub + PyPI. Cut CHANGELOG "Unreleased" into v0.2.0.
@@ -102,7 +102,7 @@ This roadmap is ordered by dependency, not by calendar. Each phase has an explic
 
 | Risk | Mitigation |
 | ---- | ---------- |
-| `agentdef` names get squatted before we register them | Register PyPI/npm/GitHub same-day with the P1.1 rename — availability verified 2026-07-02, treat as perishable |
+| `agentdef` names get squatted before we register them | PyPI + GitHub registered same-day (done); npm skipped by decision — no roadmap channel needs it |
 | Confusion with same-space neighbors (AgentSpec×3, Agentfile×2, AgentSchema) | [NAMING.md](docs/NAMING.md) chose a collision-free name; comparisons doc addresses neighbors head-on (Phase 1 task 5) |
 | A big vendor ships a competing "standard" | Speed to Phase 3 breadth + neutrality stance + interop bridges (Phase 5) |
 | Spec churn burns early adopters | Conformance corpus + migration notes from Phase 2 onward; freeze at 1.0 |

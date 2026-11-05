@@ -25,6 +25,9 @@ CORPORA = [
     ("claude", "awesome-claude-agents-main/**/*.md"),
     ("copilot", "awesome-copilot-main/agents/*.md"),
     ("copilotstudio", "awesome-copilot-studio-agents-main/agents/*/*.md"),
+    ("cursor", "cursor-rules-community/**/*.mdc"),
+    ("openai", "agents-md-examples/**/AGENTS.md"),
+    ("letta", "letta-agent-file-examples/**/*.af"),
 ]
 
 

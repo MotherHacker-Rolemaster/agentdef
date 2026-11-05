@@ -75,3 +75,15 @@ Scored 1–5. Weights reflect what matters for a would-be standard: being findab
 5. Update PUBLISHING.md §0 to record the decision, and extend docs/comparisons.md with AgentSchema and gitagent-protocol found during this study.
 
 Domain names (.dev/.io) were not checked — do that at registration time; they're nice-to-have, not gating.
+
+## Addendum (2026-07-04): npm bare name blocked post-decision
+
+npm rejected publishing `agentdef` — its typosquat protection forbids
+names differing only by punctuation from existing packages, and
+**`agent-def`** exists (artinet.io, "a standardized definition for
+collaborative agents", created 2025-11, same conceptual space; another
+neighbor for comparisons.md). A 404 on the package page could never have
+revealed this during the study. Resolution: the JS side lives under the
+npm **org scope `@agentdef/...`** (scoped names bypass the similarity
+rule), starting with `@agentdef/cli`. The Python/PyPI name — the one that
+matters for the tool — is unaffected.
