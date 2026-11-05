@@ -70,3 +70,14 @@ def test_letta_behavior_subset_and_dropped_state(tmp_path):
         assert field in report, f"dropped state field {field} not reported"
     tools = (out / "tools" / "letta-tools.md").read_text(encoding="utf-8")
     assert "search_kb" in tools and "escalate" in tools
+
+
+def test_letta_double_encoded_json(tmp_path):
+    """Regression: real .af exports can be a JSON string containing the JSON
+    document (found in letta-ai/agent-file corpus: customer_service.af etc.)."""
+    src = tmp_path / "double.af"
+    src.write_text(json.dumps(json.dumps(LETTA_AF)), encoding="utf-8")
+    out = import_letta(str(src), str(tmp_path / "agent"))
+    assert validate(str(out)).valid
+    report = (out / "IMPORT_REPORT.md").read_text(encoding="utf-8")
+    assert "double-encoded" in report

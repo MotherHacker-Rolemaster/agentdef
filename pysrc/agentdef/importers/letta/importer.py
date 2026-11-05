@@ -26,6 +26,14 @@ STATE_FIELDS = (
 def import_letta(source_path: str, output_dir: str, name: str | None = None) -> Path:
     src = Path(source_path)
     data = json.loads(src.read_text(encoding="utf-8"))
+    double_encoded = False
+    if isinstance(data, str):
+        # Some real .af exports are double-encoded: a JSON string containing
+        # the JSON document (found via corpus testing on letta-ai/agent-file).
+        data = json.loads(data)
+        double_encoded = True
+    if not isinstance(data, dict):
+        raise ValueError(f"{src}: expected a JSON object at the top level of the .af file")
 
     # .af top level may be the agent object or {"agents": [...]}
     agent = data
@@ -34,6 +42,8 @@ def import_letta(source_path: str, output_dir: str, name: str | None = None) -> 
 
     agent_name = name or agent.get("name") or src.stem
     report = ImportReport(source=str(src), framework="Letta Agent File (.af)")
+    if double_encoded:
+        report.infer("source was double-encoded JSON (string-wrapped document); unwrapped automatically")
     writer = AgentDefWriter(output_dir, slugify(str(agent_name), fallback=src.stem),
                             description=str(agent.get("description", "") or ""))
 
