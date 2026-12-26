@@ -2,7 +2,7 @@
 """Generate docs/scorecard.md (P3.9): per-importer fidelity stats from
 running every available local corpus file through its importer.
 
-Corpora are the local clones under ../downloads/ (not committed). Run:
+Corpora are the local clones under ../mhr-corpus/ (not committed). Run:
     python tools/scorecard.py [--limit N]
 """
 
@@ -32,7 +32,7 @@ CORPORA = [
 
 
 def run(limit: int | None) -> str:
-    downloads = ROOT.parent / "downloads"
+    downloads = ROOT.parent / "mhr-corpus"
     rows = []
     total = 0
     for fw, pattern in CORPORA:
@@ -66,7 +66,7 @@ def run(limit: int | None) -> str:
     lines = [
         "# AgentDef Importer Scorecard",
         "",
-        f"Generated {dt.date.today().isoformat()} by `tools/scorecard.py` from the local corpus clones in `downloads/` (not committed).",
+        f"Generated {dt.date.today().isoformat()} by `tools/scorecard.py` from the local corpus clones in `mhr-corpus/` (not committed).",
         "",
         "| Importer | Corpus | Files | Valid out | Crashes | Invalid | Mapped items | Inferred | Dropped |",
         "| -------- | ------ | ----- | --------- | ------- | ------- | ------------ | -------- | ------- |",

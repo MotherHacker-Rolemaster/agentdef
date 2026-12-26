@@ -2,7 +2,7 @@
 """Corpus harvester (P3.9) — run from a machine WITH network access.
 
 Downloads real-world agent-definition corpora for importer validation into
-../downloads/. Redistribution licenses vary, so only source-URL manifests
+../mhr-corpus/. Redistribution licenses vary, so only source-URL manifests
 are committed; the files themselves stay local.
 
 Usage:
@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DOWNLOADS = Path(__file__).resolve().parent.parent.parent.parent / "downloads"
+DOWNLOADS = Path(__file__).resolve().parent.parent.parent.parent / "mhr-corpus"
 
 # corpus name -> (git URL, importer that consumes it)
 CORPORA = {

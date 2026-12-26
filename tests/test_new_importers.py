@@ -11,7 +11,7 @@ from agentdef.importers.openai.importer import import_openai
 from agentdef.validation.validate import validate
 
 REPO = Path(__file__).resolve().parent.parent
-DOWNLOADS = REPO.parent / "downloads"
+DOWNLOADS = REPO.parent / "mhr-corpus"
 
 MDC = """---
 description: Enforce API conventions in the services layer
@@ -98,7 +98,7 @@ def _readme_corpus():
 READMES = _readme_corpus()
 
 
-@pytest.mark.skipif(not READMES, reason="downloads/ corpus not present")
+@pytest.mark.skipif(not READMES, reason="mhr-corpus/ corpus not present")
 @pytest.mark.parametrize("src", READMES, ids=lambda p: str(p.parent.name))
 def test_generic_fuzz_never_crashes_always_valid(src, tmp_path):
     """P3.3 fuzz property: arbitrary non-agent markdown -> no crash, valid

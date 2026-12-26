@@ -33,7 +33,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-corpus", type=int, default=8)
     args = ap.parse_args()
-    downloads = ROOT.parent / "downloads"
+    downloads = ROOT.parent / "mhr-corpus"
     lines = [
         "# Agent Gallery",
         "",

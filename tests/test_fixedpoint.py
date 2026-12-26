@@ -15,7 +15,7 @@ import pytest
 from agentdef.registry import ADAPTERS, IMPORTERS
 
 REPO = Path(__file__).resolve().parent.parent
-DOWNLOADS = REPO.parent / "downloads"
+DOWNLOADS = REPO.parent / "mhr-corpus"
 EXAMPLES = ["mission-writer", "twitter-digest"]
 PAIRS = ["claude", "copilot", "cursor", "openai"]  # frameworks with both adapter and importer
 
@@ -57,7 +57,7 @@ def _corpus_files():
 CORPUS = _corpus_files()
 
 
-@pytest.mark.skipif(not CORPUS, reason="local corpus downloads/ not present")
+@pytest.mark.skipif(not CORPUS, reason="local corpus mhr-corpus/ not present")
 @pytest.mark.parametrize("framework,src", CORPUS, ids=[f"{f}-{p.stem}" for f, p in CORPUS])
 def test_corpus_agents_reach_fixed_point(framework, src, tmp_path):
     i_spec = IMPORTERS[framework]
