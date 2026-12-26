@@ -87,6 +87,13 @@ feedback; breaking changes are possible before 1.0.
 See [CONTRIBUTING.md](CONTRIBUTING.md). Want a framework we don't cover?
 [Open a framework request](https://github.com/agentdef/agentdef/issues/new?template=framework_request.md).
 
+## Provenance
+
+This repository continues [agentdef/agentdef](https://github.com/agentdef/agentdef)
+from commit `4ed57db` (2026-07-04, *AgentDef v0.2.0 — first public release*), and is
+developed in [github.com/MotherHacker-Rolemaster](https://github.com/MotherHacker-Rolemaster)
+from there on. The public repository and the package on PyPI are left as they are.
+
 ## License
 
 Apache 2.0 - see [LICENSE](LICENSE).
