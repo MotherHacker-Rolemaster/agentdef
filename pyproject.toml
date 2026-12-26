@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentdef"
-version = "0.2.0"
+version = "0.3.0.dev0"
 description = "Portable AI agent definitions — validate, adapt, and import agent specs across frameworks (Claude, OpenAI, Cursor, GitHub Copilot, Microsoft 365 Copilot, Copilot Studio, LangGraph)."
 readme = "README.md"
 license = { file = "LICENSE" }
