@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentDef Converter — translate agents between frameworks</title>
+<meta name="description" content="Upload an agent (Claude, Copilot, Cursor, CrewAI, Letta, M365 Copilot…) and download it translated to AgentDef or any supported framework. Runs entirely in your browser.">
+<style>
+  :root {
+    --bg: #0f1117; --panel: #181b24; --panel2: #1f2330; --border: #2b3040;
+    --text: #e6e8ee; --muted: #8b91a5; --accent: #5b8cff; --accent2: #7fd1a8;
+    --err: #ff7b7b; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); min-height: 100vh; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; }
+  header h1 { font-size: 1.9rem; margin: 0 0 6px; }
+  header h1 span { color: var(--accent); }
+  header p.tag { color: var(--muted); margin: 0 0 6px; }
+  header p.priv { color: var(--accent2); font-size: .85rem; margin: 0 0 28px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+          padding: 22px; margin-bottom: 18px; }
+  .drop { border: 2px dashed var(--border); border-radius: var(--radius); padding: 36px 20px;
+          text-align: center; color: var(--muted); cursor: pointer; transition: .15s; }
+  .drop.hover, .drop:hover { border-color: var(--accent); color: var(--text); background: var(--panel2); }
+  .drop strong { color: var(--text); }
+  .drop .file-name { color: var(--accent2); font-weight: 600; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 18px; }
+  .field { flex: 1; min-width: 220px; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 6px;
+          text-transform: uppercase; letter-spacing: .05em; }
+  select, button { width: 100%; padding: 11px 12px; border-radius: 8px; font-size: .95rem; }
+  select { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  button.primary { background: var(--accent); color: #fff; border: 0; font-weight: 600;
+                   cursor: pointer; margin-top: 18px; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  button.dl { background: var(--panel2); color: var(--accent2); border: 1px solid var(--border);
+              cursor: pointer; text-align: left; padding: 12px 14px; margin-top: 10px; }
+  button.dl:hover { border-color: var(--accent2); }
+  #status { font-size: .9rem; color: var(--muted); margin-top: 12px; min-height: 1.2em; }
+  #status.err { color: var(--err); white-space: pre-wrap; }
+  pre.report { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+               padding: 14px; font-size: .82rem; overflow: auto; max-height: 320px;
+               white-space: pre-wrap; color: var(--text); }
+  .ok { color: var(--accent2); } .bad { color: var(--err); }
+  footer { color: var(--muted); font-size: .8rem; margin-top: 32px; line-height: 1.6; }
+  footer a { color: var(--accent); text-decoration: none; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Agent<span>Def</span> Converter</h1>
+    <p class="tag">Upload an agent from any supported framework — download it translated to AgentDef or another framework. Like an image-format converter, but for AI agents.</p>
+    <p class="priv">100% in your browser: your agent never leaves your machine. No server, no upload.</p>
+  </header>
+
+  <div class="card">
+    <div class="drop" id="drop" tabindex="0">
+      <p id="dropText"><strong>Drop your agent file here</strong> or click to choose<br>
+      <small>CLAUDE.md · subagent .md · copilot-instructions.md · *.agent.md · declarativeAgent.json · cursor rules · AGENTS.md · crew.yaml · Letta .af · any persona .md · AgentDef package .zip</small></p>
+      <input type="file" id="file" class="hidden">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="src">From</label>
+        <select id="src">
+          <option value="auto" selected>Auto-detect</option>
+          <option value="agentdef">AgentDef package (.zip)</option>
+          <option value="claude">Claude / Claude Code (CLAUDE.md, subagent .md)</option>
+          <option value="copilot">GitHub Copilot (copilot-instructions.md, *.agent.md)</option>
+          <option value="copilotstudio">Copilot Studio (agent .md)</option>
+          <option value="cursor">Cursor (.cursorrules, rules .mdc)</option>
+          <option value="openai">OpenAI AGENTS.md</option>
+          <option value="crewai">CrewAI (crew.yaml / agents.yaml)</option>
+          <option value="letta">Letta Agent File (.af)</option>
+          <option value="m365copilot">M365 Copilot (declarativeAgent.json)</option>
+          <option value="generic">Generic markdown persona</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="dst">To</label>
+        <select id="dst">
+          <option value="agentdef" selected>AgentDef canonical package (.zip)</option>
+          <option value="claude">Claude (CLAUDE.md)</option>
+          <option value="openai">OpenAI (AGENTS.md)</option>
+          <option value="copilot">GitHub Copilot (copilot-instructions.md)</option>
+          <option value="cursor">Cursor (cursor-rules.md)</option>
+          <option value="m365copilot">M365 Copilot (declarativeAgent.json)</option>
+          <option value="assistants">OpenAI Assistants (assistant.json)</option>
+          <option value="crewai">CrewAI (crew.yaml)</option>
+          <option value="langgraph">LangGraph (graph.py)</option>
+        </select>
+      </div>
+    </div>
+    <button class="primary" id="go" disabled>Loading Python runtime…</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="card hidden" id="results">
+    <label>Result</label>
+    <div id="downloads"></div>
+    <div style="margin-top:16px">
+      <label>Validation of the canonical agent</label>
+      <pre class="report" id="valOut"></pre>
+    </div>
+    <div id="repWrap" style="margin-top:16px">
+      <label>Import report</label>
+      <pre class="report" id="repOut"></pre>
+    </div>
+  </div>
+
+  <footer>
+    Powered by the open <a href="https://agentdef.github.io/agentdef/">AgentDef specification</a> and its Python toolkit, running in-browser via <a href="https://pyodide.org">Pyodide</a>.
+    Conversions are lossy where frameworks differ; the canonical AgentDef package plus the import report always tell you exactly what was kept.
+    Demand-side companion spec: <b>WorkDef</b> (define the work, not the worker).
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let pyodide = null, upload = null;
+
+const DETECT = [
+  [/^claude\.md$/i, 'claude'],
+  [/copilot-instructions\.md$/i, 'copilot'],
+  [/\.agent\.md$/i, 'copilot'],
+  [/declarativeagent.*\.json$/i, 'm365copilot'],
+  [/^agents\.md$/i, 'openai'],
+  [/(^\.cursorrules$)|(cursor.*\.md$)|(\.mdc$)/i, 'cursor'],
+  [/(crew.*\.ya?ml$)|(agents\.ya?ml$)/i, 'crewai'],
+  [/\.af$/i, 'letta'],
+  [/\.zip$/i, 'agentdef'],
+  [/\.md$/i, 'generic'],
+];
+function detect(name) {
+  for (const [re, fw] of DETECT) if (re.test(name)) return fw;
+  return 'generic';
+}
+
+const PYCODE = String.raw`
+import importlib, io, json, os, shutil, sys, zipfile
+
+if '/pkg' not in sys.path:
+    sys.path.insert(0, '/pkg')
+
+from agentdef.registry import ADAPTERS, IMPORTERS
+
+_OUTPUTS = []
+
+
+def _reset():
+    global _OUTPUTS
+    _OUTPUTS = []
+    if os.path.exists('/work'):
+        shutil.rmtree('/work')
+    os.makedirs('/work/in')
+
+
+def _find_agent_dir(root):
+    for r, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if not d.startswith('__MACOSX')]
+        if 'manifest.yaml' in files:
+            return r
+    raise FileNotFoundError('No manifest.yaml found in the uploaded AgentDef package.')
+
+
+def convert(filename, data_bytes, source, target):
+    _reset()
+    src_path = os.path.join('/work/in', os.path.basename(filename))
+    with open(src_path, 'wb') as f:
+        f.write(bytes(data_bytes))
+
+    report_md = ''
+    if source == 'agentdef':
+        with zipfile.ZipFile(src_path) as z:
+            z.extractall('/work/unpacked')
+        agent_dir = _find_agent_dir('/work/unpacked')
+    else:
+        spec = IMPORTERS[source]
+        mod = importlib.import_module(spec.module)
+        fn = getattr(mod, spec.entrypoint)
+        agent_dir = str(fn(src_path, '/work/agent'))
+        rp = os.path.join(agent_dir, 'IMPORT_REPORT.md')
+        if os.path.exists(rp):
+            report_md = open(rp, encoding='utf-8').read()
+
+    from agentdef.validation.validate import validate
+    vres = validate(agent_dir)
+
+    if target == 'agentdef':
+        buf = io.BytesIO()
+        base = os.path.basename(agent_dir.rstrip('/')) or 'agent'
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+            for r, _dirs, files in os.walk(agent_dir):
+                for fname in files:
+                    p = os.path.join(r, fname)
+                    z.write(p, os.path.join(base, os.path.relpath(p, agent_dir)))
+        _OUTPUTS.append({'filename': base + '-agentdef.zip',
+                         'data': buf.getvalue(), 'mime': 'application/zip'})
+    else:
+        aspec = ADAPTERS[target]
+        amod = importlib.import_module(aspec.module)
+        agent = amod.AgentDef(agent_dir)
+        content = amod.generate(agent)
+        _OUTPUTS.append({'filename': aspec.output_name,
+                         'data': content.encode('utf-8'), 'mime': 'text/plain'})
+
+    return json.dumps({
+        'ok': True,
+        'valid': vres.valid,
+        'validation': vres.summary(),
+        'import_report': report_md,
+        'outputs': [{'filename': o['filename'], 'mime': o['mime']} for o in _OUTPUTS],
+    })
+
+
+def get_output(i):
+    return _OUTPUTS[i]['data']
+`;
+
+async function boot() {
+  try {
+    $('status').textContent = 'Loading Pyodide…';
+    pyodide = await loadPyodide();
+    $('status').textContent = 'Loading PyYAML + jsonschema…';
+    await pyodide.loadPackage(['pyyaml', 'jsonschema']);
+    $('status').textContent = 'Loading the agentdef toolkit…';
+    const resp = await fetch('agentdef-pkg.zip');
+    if (!resp.ok) throw new Error('Could not fetch agentdef-pkg.zip (' + resp.status + ')');
+    pyodide.unpackArchive(await resp.arrayBuffer(), 'zip', { extractDir: '/pkg' });
+    pyodide.runPython(PYCODE);
+    $('go').textContent = 'Convert';
+    $('go').disabled = !upload;
+    $('status').textContent = 'Ready.';
+  } catch (e) {
+    $('status').className = 'err';
+    $('status').textContent = 'Failed to start: ' + e;
+  }
+}
+
+function setFile(f) {
+  upload = f;
+  $('dropText').innerHTML = '<span class="file-name">' + f.name + '</span><br><small>click to choose a different file</small>';
+  if ($('src').dataset.userSet !== '1') $('src').value = 'auto';
+  if (pyodide) $('go').disabled = false;
+}
+
+$('drop').addEventListener('click', () => $('file').click());
+$('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('hover'); });
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('hover'));
+$('drop').addEventListener('drop', e => {
+  e.preventDefault(); $('drop').classList.remove('hover');
+  if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+});
+$('file').addEventListener('change', e => { if (e.target.files.length) setFile(e.target.files[0]); });
+$('src').addEventListener('change', () => { $('src').dataset.userSet = '1'; });
+
+$('go').addEventListener('click', async () => {
+  if (!upload || !pyodide) return;
+  $('go').disabled = true;
+  $('status').className = '';
+  $('status').textContent = 'Converting…';
+  $('results').classList.add('hidden');
+  try {
+    const source = $('src').value === 'auto' ? detect(upload.name) : $('src').value;
+    const target = $('dst').value;
+    const buf = new Uint8Array(await upload.arrayBuffer());
+    pyodide.globals.set('js_filename', upload.name);
+    pyodide.globals.set('js_data', buf);
+    pyodide.globals.set('js_source', source);
+    pyodide.globals.set('js_target', target);
+    const meta = JSON.parse(pyodide.runPython('convert(js_filename, js_data, js_source, js_target)'));
+
+    const dl = $('downloads');
+    dl.innerHTML = '';
+    meta.outputs.forEach((o, i) => {
+      const bproxy = pyodide.runPython('get_output(' + i + ')');
+      const u8 = bproxy.toJs();
+      bproxy.destroy();
+      const btn = document.createElement('button');
+      btn.className = 'dl';
+      btn.textContent = '⬇ Download ' + o.filename;
+      btn.onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([u8], { type: o.mime }));
+        a.download = o.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      };
+      dl.appendChild(btn);
+    });
+    $('valOut').textContent = meta.validation;
+    $('valOut').className = 'report ' + (meta.valid ? 'ok' : 'bad');
+    if (meta.import_report) {
+      $('repOut').textContent = meta.import_report;
+      $('repWrap').classList.remove('hidden');
+    } else {
+      $('repWrap').classList.add('hidden');
+    }
+    $('results').classList.remove('hidden');
+    $('status').textContent = 'Done — source read as "' + source + '".';
+  } catch (e) {
+    $('status').className = 'err';
+    const msg = (e && e.message) ? e.message : String(e);
+    $('status').textContent = 'Conversion failed:\n' + msg.split('\n').slice(-8).join('\n');
+  } finally {
+    $('go').disabled = false;
+  }
+});
+
+boot();
+</script>
+</body>
+</html>
