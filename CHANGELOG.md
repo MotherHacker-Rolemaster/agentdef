@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-_Nothing yet._
+- **Importers**: a preamble paragraph used as the Role is no longer repeated in `instructions/core.md`; the source is recorded by file name, not by path, in `x-imported-from.source_file` and `IMPORT_REPORT.md`. The `claude` importer drops a file-kind suffix from the title ("kgcs-spec — Agent Instructions" -> `kgcs-spec`) and keeps the title as written in the `agent.md` heading.
+- `tools/build_converter.py` builds the package zip of the browser converter.
 
 ## 0.2.0 — 2026-07-04
 

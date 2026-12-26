@@ -37,7 +37,9 @@ from agentdef.importers._common import (
     ImportReport,
     generic_markdown_import,
     split_frontmatter,
+    slugify,
     split_sections,
+    strip_title_suffix,
 )
 
 GENERATED_MARKER = "<!-- Generated from AgentDef. Do not edit manually. -->"
@@ -50,6 +52,9 @@ def _import_roundtrip(text: str, writer: AgentDefWriter, report: ImportReport) -
 
     # First segment is the original agent.md content verbatim.
     generic_markdown_import(segments[0], writer, report)
+    _, top = split_sections(segments[0])
+    if top and top[0].level == 1 and slugify(top[0].header) == writer.name:
+        writer.title = top[0].header
     report.map("round-trip detected (AgentDef-generated marker found)")
 
     for segment in segments[1:]:
@@ -106,6 +111,7 @@ def import_claude_md(source_path: str, output_dir: str, name: str | None = None)
 
     meta, body = split_frontmatter(text)
 
+    title = ""
     if name:
         agent_name = name
     elif meta.get("name"):
@@ -113,10 +119,13 @@ def import_claude_md(source_path: str, output_dir: str, name: str | None = None)
     else:
         _, top_sections = split_sections(body)
         agent_name = top_sections[0].header if top_sections else src.stem
+        if top_sections and top_sections[0].level == 1:
+            agent_name = title = strip_title_suffix(agent_name)
 
     framework_label = "Claude (Claude Code subagent)" if meta else "Claude (CLAUDE.md)"
     report = ImportReport(source=str(src), framework=framework_label)
     writer = AgentDefWriter(output_dir, agent_name, description=meta.get("description", ""))
+    writer.title = title
 
     if meta:
         report.map("YAML frontmatter ('name'/'description') -> agent.md / manifest.yaml")

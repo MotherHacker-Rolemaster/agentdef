@@ -118,6 +118,21 @@ def slugify(name: str, fallback: str = "imported-agent") -> str:
     return slug or fallback
 
 
+# Boilerplate that says what kind of file it is, not which agent it describes:
+# "kgcs-spec — Agent Instructions" is about "kgcs-spec".
+_TITLE_SUFFIX_RE = re.compile(
+    r"(?:\s*[\u2014\u2013:]|\s+-)\s*"
+    r"(?:(?:(?:agent|claude|copilot|custom|project|repository)\s+)?(?:instructions|guidelines|guide|rules)"
+    r"|(?:claude|agents)\.md)\s*$",
+    re.IGNORECASE,
+)
+
+
+def strip_title_suffix(title: str) -> str:
+    """Drop a trailing file-kind suffix from a document title."""
+    return _TITLE_SUFFIX_RE.sub("", title).strip() or title.strip()
+
+
 # ---------------------------------------------------------------------------
 # Generic markdown section splitting (shared by Claude + Copilot importers)
 # ---------------------------------------------------------------------------
@@ -259,6 +274,25 @@ def find_persona_sentence(text: str) -> str | None:
     return None
 
 
+_BLOCK_MARKUP_RE = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|[>|<`~!\[])")
+
+
+def _split_paragraphs(text: str) -> list[str]:
+    return [p for p in re.split(r"\n\s*\n", text.strip()) if p.strip()]
+
+
+def _collapse(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _opening_text(preamble: str) -> str:
+    """The first paragraph, unwrapped, if it is plain prose; else the first line."""
+    lines = _split_paragraphs(preamble)[0].splitlines()
+    if any(_BLOCK_MARKUP_RE.match(line) for line in lines):
+        return lines[0].strip()
+    return _collapse(" ".join(lines))
+
+
 _BULLET_RE = re.compile(r"^\s*[-*]\s+(.*)$")
 _NUMBERED_BULLET_RE = re.compile(r"^\s*\d+[.)]\s+(.*)$")
 
@@ -307,11 +341,13 @@ def generic_markdown_import(text: str, writer: "AgentDefWriter", report: ImportR
             sections = sub_sections
 
     role_found = False
+    role_text = ""
     for section in sections:
         category = classify_header(section.header)
 
         if category == "role" and not role_found:
-            writer.set_role(section.content or section.header)
+            role_text = section.content or section.header
+            writer.set_role(role_text)
             report.map(f"'{section.header}' section -> agent.md Role")
             role_found = True
         elif category == "objectives":
@@ -364,11 +400,12 @@ def generic_markdown_import(text: str, writer: "AgentDefWriter", report: ImportR
     if not role_found:
         persona = find_persona_sentence(preamble) or find_persona_sentence(text)
         if persona:
+            role_text = persona
             writer.set_role(persona)
             report.infer("agent.md Role inferred from a 'You are ...' sentence in the source")
         elif preamble:
-            first_line = preamble.strip().splitlines()[0]
-            writer.set_role(first_line)
+            role_text = _opening_text(preamble)
+            writer.set_role(role_text)
             report.infer("agent.md Role inferred from the source's opening line (no explicit Role/Identity section found)")
         elif sections:
             # Real-world docs sometimes have *no* preamble at all (the file
@@ -397,14 +434,17 @@ def generic_markdown_import(text: str, writer: "AgentDefWriter", report: ImportR
             report.infer("agent.md Role could not be inferred; placeholder text was used — please edit manually")
 
     if preamble:
-        # Always keep the preamble even when a persona sentence inside it was
-        # also used for the Role — a persona sentence is rarely the *only*
-        # thing in the preamble (e.g. it may sit alongside YAML frontmatter
-        # or other context), and silently discarding the rest would violate
-        # the "nothing is dropped silently" rule. A little redundancy with
-        # Role is a fair trade for never losing content.
-        writer.add_core_text(preamble)
-        report.map("leading preamble text -> instructions/core.md")
+        # Nothing is dropped silently: whatever the Role did not take stays in
+        # core.md. A paragraph the Role consumed whole is left out, otherwise
+        # every adapter would print it twice. A sentence taken from inside a
+        # longer paragraph leaves that paragraph intact, and so does a source
+        # with nothing else to put in core.md.
+        kept = [p for p in _split_paragraphs(preamble) if _collapse(p) != _collapse(role_text)]
+        if not kept and not writer._core_chunks:
+            kept = [preamble]
+        if kept:
+            writer.add_core_text("\n\n".join(kept))
+            report.map("leading preamble text -> instructions/core.md")
 
 
 # ---------------------------------------------------------------------------
@@ -418,6 +458,11 @@ class ImportReport:
     mapped: list[str] = field(default_factory=list)
     inferred: list[str] = field(default_factory=list)
     dropped: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        # The file name only: the full path is local to the machine that ran
+        # the import (or to the browser sandbox).
+        self.source = Path(self.source).name
 
     def map(self, msg: str) -> None:
         self.mapped.append(msg)
@@ -462,6 +507,7 @@ class AgentDefWriter:
         self.root = Path(output_dir).resolve()
         self.name = slugify(name)
         self.description = description.strip()
+        self.title = ""  # agent.md heading; derived from the name when empty
         self._role = ""
         self._objectives: list[str] = []
         self._style: list[str] = []
@@ -540,12 +586,16 @@ class AgentDefWriter:
 
     def set_extra_manifest(self, extra: dict) -> None:
         """Custom, namespaced manifest fields (e.g. x-imported-from)."""
+        origin = extra.get("x-imported-from")
+        if origin and "source_file" in origin:
+            name = Path(origin["source_file"]).name
+            extra = {**extra, "x-imported-from": {**origin, "source_file": name}}
         self._extra_manifest.update(extra)
 
     # -- rendering ---------------------------------------------------------
 
     def _render_agent_md(self) -> str:
-        title = self.name.replace("-", " ").replace("_", " ").title()
+        title = self.title or self.name.replace("-", " ").replace("_", " ").title()
         lines = [f"# {title}", "", "## Role", "", (self._role or "").strip() or "(role not specified in source)", ""]
         if self.description and self.description.strip() != self._role.strip():
             # Keep a blank line after the "## Role" header so re-importing the
